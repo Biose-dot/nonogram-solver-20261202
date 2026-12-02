@@ -67,6 +67,11 @@ function solveLine(line, clue, out) {
   const noEmpty = (a, b) => preE[b] - preE[a] === 0;
   const noFilled = (a, b) => preF[b] - preF[a] === 0;
   const W1 = L + 1;
+  const W2 = L + 2;
+  // Scratch is reused across calls: clear exactly the regions this call uses,
+  // so no stale value from a longer/shorter line can leak in.
+  fwd.fill(0, 0, (k + 1) * W1);
+  bwd.fill(0, 0, (k + 1) * W2);
   for (let i = 0; i <= L; i++) fwd[i] = noFilled(0, i) ? 1 : 0;
   for (let j = 1; j <= k; j++) {
     const len = clue[j - 1];
@@ -84,7 +89,6 @@ function solveLine(line, clue, out) {
     }
   }
   if (fwd[k * W1 + L] !== 1) return false;
-  const W2 = L + 2;
   for (let i = 0; i <= L; i++) bwd[k * W2 + i] = noFilled(i, L) ? 1 : 0;
   for (let j = k - 1; j >= 0; j--) {
     const len = clue[j];
@@ -148,7 +152,7 @@ function propagate(p, grid, rowDirty, colDirty, budget) {
       for (let x = 0; x < W; x++) { rowBuf[x] = grid[y * W + x]; if (rowBuf[x] === UNKNOWN) unknown++; }
       if (unknown === 0) continue;
       if (++budget.work > budget.limit) return 'over';
-      if (!solveLine(rowBuf, p.rows[y], rowOut)) return 'contradiction';
+      if (!solveLine(rowBuf.subarray(0, W), p.rows[y], rowOut.subarray(0, W))) return 'contradiction';
       for (let x = 0; x < W; x++) {
         if (rowOut[x] !== rowBuf[x]) { grid[y * W + x] = rowOut[x]; colDirty[x] = 1; more = true; }
       }
@@ -160,7 +164,7 @@ function propagate(p, grid, rowDirty, colDirty, budget) {
       for (let y = 0; y < H; y++) { colBuf[y] = grid[y * W + x]; if (colBuf[y] === UNKNOWN) unknown++; }
       if (unknown === 0) continue;
       if (++budget.work > budget.limit) return 'over';
-      if (!solveLine(colBuf, p.cols[x], colOut)) return 'contradiction';
+      if (!solveLine(colBuf.subarray(0, H), p.cols[x], colOut.subarray(0, H))) return 'contradiction';
       for (let y = 0; y < H; y++) {
         if (colOut[y] !== colBuf[y]) { grid[y * W + x] = colOut[y]; rowDirty[y] = 1; more = true; }
       }
