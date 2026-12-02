@@ -438,8 +438,14 @@ function solvePuzzle(p, index) {
   const W = p.width, H = p.height;
   const grid = new Int8Array(W * H);
   const budget = GLOBAL;
-  // 1) exact propagation + probing
+  // Large instances are probe-resistant: cap the probe so it cannot eat the
+  // budget the smaller instances still need. A short probe is enough to tell
+  // whether the instance is tractable at all.
+  const large = W * H > 2500;
+  let savedLimit = 0;
+  if (large) { savedLimit = budget.limit; budget.limit = budget.work + 20000; }
   const st = probe(p, grid, budget);
+  if (large) budget.limit = savedLimit;
   if (st === 'solved') return grid;
   const unk = countUnknown(grid);
   // 2) DFS when the remaining search space looks tractable
@@ -454,7 +460,7 @@ function solvePuzzle(p, index) {
     let pos = 0;
     p.rows[y].forEach((len) => { for (let t = 0; t < len; t++) start[y * W + pos + t] = 1; pos += len + 1; });
   }
-  const r = gap(p, start, 20, 12345 + index * 7919);
+  const r = gap(p, start, 30, 12345 + index * 7919);
   if (r.solved) return Int8Array.from(r.grid, (v) => (v === 1 ? FILLED : EMPTY));
   // unsolved: best-effort valid-format grid (rows valid, columns as close as found)
   return Int8Array.from(r.grid, (v) => (v === 1 ? FILLED : EMPTY));
